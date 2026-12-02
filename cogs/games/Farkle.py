@@ -10,12 +10,12 @@ import traceback
 import database_helper
 
 dice_emoji = {
-    1: '<:dice_1:755891608859443290>',
-    2: '<:dice_2:755891608741740635>',
-    3: '<:dice_3:755891608251138158>',
-    4: '<:dice_4:755891607882039327>',
-    5: '<:dice_5:755891608091885627>',
-    6: '<:dice_6:755891607680843838>'
+    1: '<:dice_1:1559937094703390780>',
+    2: '<:dice_2:1559937095999553536>',
+    3: '<:dice_3:1559937097127821464>',
+    4: '<:dice_4:1559937098554023956>',
+    5: '<:dice_5:1559937100013375618>',
+    6: '<:dice_6:1559937101489897645>'
 }
 
 
@@ -300,28 +300,29 @@ class Farkle(discord.Cog):
             value="""
             Farkle is a 2-player game, where the first one to reach winning_score points wins.
             Both players take turns playing, and during the first round, a random person starts.
-            At the first throw each turn, 6 dice are thrown. If you wish to throw again, you can do so by clicking `Continue`.
-            On the next throw, you'll throw however many dice you had minus the amount selected, e.g. you threw 5 dice and selected 2, next you'll throw 3 dice.""",
+            Each player takes turns rolling the dice. At the first throw each turn, 6 dice are thrown. If you wish to throw again, you can do so by clicking `Continue`.
+            On the next throw, you'll throw however many dice you had left after selecting the scoring dice, e.g. you threw 5 dice and selected 2, next you'll throw 3 dice.
+            If you select all remaining dice, you'll throw all 6 dice again.""",
             inline=False
         )
         embed.add_field(
             name="One's turn ends either by:",
             value="""
-            • Passing the turn by submitting the points. (Clicking `Stop!`)
-            • Getting a `bust` by rolling and not having any scoring dice. (This forfeits all points scored during this turn!)""",
+            • Passing the turn to the opponent and earning the points. (Clicking `Pass & score!`) – If you don't select any scoring dice, you will earn 0 points for this round!
+            • Getting a `bust` by rolling again and not having any scoring dice. (This forfeits all points scored during this turn!)""",
             inline=False
         )
         embed.add_field(
             name="Scoring",
             value=f"""
-            • a single {dice_emoji[1]} is worth 100 points;
-            • a single {dice_emoji[5]} is worth 50 points;
-            • three of a kind is worth 100 points multiplied by the given number, e.g. three {dice_emoji[4]} are worth 400 points;
-            • three {dice_emoji[1]} are worth 1,000 points;
-            • four or more of a kind is worth double the points of three of a kind, so four {dice_emoji[4]} are worth 800 points, five {dice_emoji[4]} are worth 1,600 points etc.
+            • each {dice_emoji[1]} is worth 100 points;
+            • each {dice_emoji[5]} is worth 50 points;
+            • three of a kind is worth 100 points multiplied by the face number, e.g. three {dice_emoji[4]} are worth 400 points;
+            > Exception: three {dice_emoji[1]} are worth 1,000 points;
+            • four or more of a kind is worth double the points of the previous one, so four {dice_emoji[4]} are worth 800 points, five {dice_emoji[4]} are worth 1,600 points, etc.
             • full straight {dice_emoji[1]}-{dice_emoji[6]} is worth 1500 points.
-            • partial straight {dice_emoji[1]}-{dice_emoji[5]} is worth 500 points.
-            • partial straight {dice_emoji[2]}-{dice_emoji[6]} is worth 750 points.""",
+            • low partial straight {dice_emoji[1]}-{dice_emoji[5]} is worth 500 points.
+            • high partial straight {dice_emoji[2]}-{dice_emoji[6]} is worth 750 points.""",
             inline=False
         )
         await ctx.respond(embed=embed)
