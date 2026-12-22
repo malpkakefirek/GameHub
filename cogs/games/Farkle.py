@@ -38,7 +38,7 @@ class DiceButton(discord.ui.Button):
 
 class FarkleRoundView(discord.ui.View):
     # FarkleRoundView INITIALIZATION
-    def __init__(self, ctx, dice, dice_remaining, round_score, game_scores, players, current_player_id, winning_score):
+    def __init__(self, ctx, dice, dice_remaining, round_score, game_scores, players, current_player_id, winning_score, roll_number=1):
         super().__init__(timeout=60)
         self.ctx = ctx
         self.dice = dice
@@ -52,7 +52,7 @@ class FarkleRoundView(discord.ui.View):
         self.current_player_id = current_player_id    # id of element in the self.players list
         self.current_player = players[current_player_id]
         self.winning_score = winning_score
-        self.roll_number = 1
+        self.roll_number = roll_number
 
     @discord.ui.button(label="Pass & score", emoji=None, style=discord.ButtonStyle.danger, row=2)
     async def stop_button_callback(self, button, interaction):
@@ -92,7 +92,6 @@ class FarkleRoundView(discord.ui.View):
         else:
             self.dice_remaining = self.dice_unselected_count()
         self.round_score += self.scoring_system.score()
-        self.roll_number += 1
         await self.roll_dice(interaction)
 
 
@@ -119,10 +118,11 @@ class FarkleRoundView(discord.ui.View):
         for die_id in range(self.dice_remaining):
             self.dice[die_id] = dice_emoji[random.randint(1, 6)]
         round_embed = self.round_embed()
-        round_view = FarkleRoundView(self.ctx, self.dice, self.dice_remaining, self.round_score, self.game_scores, self.players, self.current_player_id, self.winning_score)
+        round_view = FarkleRoundView(self.ctx, self.dice, self.dice_remaining, self.round_score, self.game_scores, self.players, self.current_player_id, self.winning_score, roll_number=self.roll_number + 1)
         await interaction.followup.send(embed=round_embed, view=round_view)
         timed_out = await round_view.wait()
         self.round_score = round_view.round_score
+        self.roll_number = round_view.roll_number
         if timed_out:
             self.timeout = 0.1
             await interaction.edit_original_message(view=self)
