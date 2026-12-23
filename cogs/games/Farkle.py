@@ -53,6 +53,8 @@ class FarkleRoundView(discord.ui.View):
         self.current_player = players[current_player_id]
         self.winning_score = winning_score
         self.roll_number = roll_number
+        self.timed_out = False
+        self.message = None
 
     @discord.ui.button(label="Pass & score", emoji=None, style=discord.ButtonStyle.danger, row=2)
     async def stop_button_callback(self, button, interaction):
@@ -102,6 +104,16 @@ class FarkleRoundView(discord.ui.View):
         else:
             return True
 
+    async def on_timeout(self):
+        self.timed_out = True
+        for item in self.children:
+            item.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except Exception:
+                pass
+
     # FarkleRoundView FUNCTIONS
     def round_embed(self) -> discord.Embed:
         embed = discord.Embed(
@@ -119,15 +131,13 @@ class FarkleRoundView(discord.ui.View):
             self.dice[die_id] = dice_emoji[random.randint(1, 6)]
         round_embed = self.round_embed()
         round_view = FarkleRoundView(self.ctx, self.dice, self.dice_remaining, self.round_score, self.game_scores, self.players, self.current_player_id, self.winning_score, roll_number=self.roll_number + 1)
-        await interaction.followup.send(embed=round_embed, view=round_view)
+        round_view.message = await interaction.followup.send(embed=round_embed, view=round_view)
         timed_out = await round_view.wait()
         self.round_score = round_view.round_score
         self.roll_number = round_view.roll_number
-        if timed_out:
-            self.timeout = 0.1
-            await interaction.edit_original_message(view=self)
-        else:
-            self.stop()
+        if timed_out or round_view.timed_out:
+            self.timed_out = True
+        self.stop()
 
     def is_at_least_one_selected(self) -> bool:
         if len([button for button in self.children if button.style == discord.ButtonStyle.blurple]) > 0:
@@ -397,36 +407,37 @@ class Farkle(discord.Cog):
                 dice[die_id] = dice_emoji[random.randint(1, 6)]
             round_view = FarkleRoundView(ctx, dice, dice_remaining, 0, scores, players, current_player, winning_score)
             round_embed = round_view.round_embed()
-            await current_game_channel.send(
+            round_view.message = await current_game_channel.send(
                 content=f"{players[current_player].mention}, it's your turn!",
                 embed=round_embed,
                 view=round_view
             )
             timed_out = await round_view.wait()
-            if not timed_out:
-                scores[current_player] += round_view.round_score
-                if await database_helper.should_store_roll_record(players[current_player].id, ctx.guild.id, round_view.roll_number, round_view.round_score):
-                    # Store in list instead of database
-                    roll_records.append({
-                        'player_id': players[current_player].id,
-                        'guild_id': ctx.guild.id,
-                        'roll_amount': round_view.roll_number,
-                        'round_score': round_view.round_score
-                    })
+            timed_out = timed_out or round_view.timed_out
+
+            scores[current_player] += round_view.round_score
+            if await database_helper.should_store_roll_record(players[current_player].id, ctx.guild.id, round_view.roll_number, round_view.round_score):
+                # Store in list instead of database
+                roll_records.append({
+                    'player_id': players[current_player].id,
+                    'guild_id': ctx.guild.id,
+                    'roll_amount': round_view.roll_number,
+                    'round_score': round_view.round_score
+                })
+
             final_message = None
 
             if sorted([v for k, v in scores.items()])[-1] >= winning_score:    # if biggest score >= winning_score (someone won)
                 # await ctx.send(f"**{players[current_player].mention} won!**")
                 break
 
-            elif timed_out:
-                final_message = f"{players[current_player].mention} abandoned the game.\n**{players[(current_player+1)%2].mention} won by default!**"
-                current_player = (current_player+1) % 2
-                break
+            if timed_out:
+                await current_game_channel.send(
+                    f"{players[current_player].mention} timed out — turn ended, banked `{round_view.round_score}` points."
+                )
 
-            else:
-                current_player = (current_player+1) % 2
-                continue
+            current_player = (current_player + 1) % 2
+            continue
 
         await current_game_channel.delete(reason="Game Ended")
         # final scores
