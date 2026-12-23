@@ -109,7 +109,11 @@ async def should_store_roll_record(user_id: int, guild_id: int, roll_amount: int
     """
     Checks if a round is a personal best for EITHER the score OR the amount of rolls.
     Returns True if it breaks either personal record in this server.
+    Zero-score rounds are never stored.
     """
+    if new_score <= 0:
+        return False
+
     async with get_db_connection() as db:
         # We ask SQLite for the absolute maximums for this user in this guild
         async with db.execute('''
