@@ -4,5 +4,5 @@
 .vscode
 **/*.db
 db.json
-errors.txt
+errors.log
 ets

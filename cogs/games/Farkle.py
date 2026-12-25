@@ -2,9 +2,9 @@ import discord
 # from discord.ext import commands
 # from discord.errors import Forbidden
 from discord.commands import SlashCommandGroup
+import logging
 import random
 # from sys import exc_info
-import traceback
 # import time
 
 import database_helper
@@ -113,6 +113,26 @@ class FarkleRoundView(discord.ui.View):
                 await self.message.edit(view=self)
             except Exception:
                 pass
+
+    async def on_error(self, *args):
+        # py-cord/discord.py variants: (error, item, interaction) or (interaction, error, item)
+        interaction = None
+        error = None
+        for arg in args:
+            if isinstance(arg, BaseException):
+                error = arg
+            elif isinstance(arg, discord.Interaction):
+                interaction = arg
+        logging.exception("Unhandled Farkle view error", exc_info=error)
+        if interaction is None:
+            return
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send("Something went wrong with this interaction.", ephemeral=True)
+            else:
+                await interaction.response.send_message("Something went wrong with this interaction.", ephemeral=True)
+        except Exception:
+            pass
 
     # FarkleRoundView FUNCTIONS
     def round_embed(self) -> discord.Embed:
@@ -261,6 +281,26 @@ class AcceptChallengeView(discord.ui.View):
             return False
         return True
 
+    async def on_error(self, *args):
+        # py-cord/discord.py variants: (error, item, interaction) or (interaction, error, item)
+        interaction = None
+        error = None
+        for arg in args:
+            if isinstance(arg, BaseException):
+                error = arg
+            elif isinstance(arg, discord.Interaction):
+                interaction = arg
+        logging.exception("Unhandled invite view error", exc_info=error)
+        if interaction is None:
+            return
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send("Something went wrong with this interaction.", ephemeral=True)
+            else:
+                await interaction.response.send_message("Something went wrong with this interaction.", ephemeral=True)
+        except Exception:
+            pass
+
 
 
 class Farkle(discord.Cog):
@@ -273,26 +313,6 @@ class Farkle(discord.Cog):
     farkle = SlashCommandGroup("farkle", "Commands connected with the game Farkle")
 
     # EVENTS
-
-    @discord.Cog.listener()
-    async def on_error(self, interaction):
-        exc = traceback.format_exc()
-        print(f"interacted failed for {interaction}")
-        if interaction.is_component():
-            print(interaction.data)
-        try:
-            interaction.respond(exc)
-        except Exception:
-            try:
-                user = await self.bot.fetch_user(336475402535174154)
-                await user.send(exc)
-            except Exception:
-                print("Failed to send error message to the user.")
-                pass
-
-        with open("/errors.txt", 'w') as f:
-            f.write(exc)
-            f.write("<<<================================>>>")
 
     # FUNCTIONS
 

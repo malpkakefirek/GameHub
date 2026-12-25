@@ -1,10 +1,23 @@
+import logging
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 import discord
 from discord.ext import commands
 
 import database_helper as database_helper
+
+LOG_FILE = Path(__file__).parent / "errors.log"
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
 
 # ========== START =========== #
 
@@ -71,6 +84,41 @@ async def on_message(message):
         return
 
     await bot.process_commands(message)
+
+
+@bot.event
+async def on_command_error(ctx, error):
+    if isinstance(error, commands.CommandNotFound):
+        return
+    if isinstance(error, commands.NotOwner):
+        await ctx.send("You do not have permission to use this command.")
+        return
+
+    logging.exception("Unhandled prefix command error", exc_info=error)
+    try:
+        await ctx.send("Something went wrong while running this command.")
+    except Exception:
+        pass
+
+
+@bot.event
+async def on_application_command_error(ctx, error):
+    logging.exception("Unhandled application command error", exc_info=error)
+    try:
+        if ctx.response.is_done():
+            await ctx.respond("Something went wrong while running this command.", ephemeral=True)
+        else:
+            await ctx.response.send_message("Something went wrong while running this command.", ephemeral=True)
+    except Exception:
+        try:
+            await ctx.send("Something went wrong while running this command.")
+        except Exception:
+            pass
+
+
+@bot.event
+async def on_error(event_method, *args, **kwargs):
+    logging.exception("Unhandled event error in %s (args=%r kwargs=%r)", event_method, args, kwargs)
 
 
 # ========== SLASH COMMANDS =========== #
