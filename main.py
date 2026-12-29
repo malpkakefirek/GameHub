@@ -11,7 +11,7 @@ import database_helper as database_helper
 
 LOG_FILE = Path(__file__).parent / "errors.log"
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.WARNING,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     handlers=[
         logging.FileHandler(LOG_FILE, encoding="utf-8"),
